@@ -269,7 +269,7 @@ def detect_subject(text):
     return best
 
 
-def _get_running_processes():
+def _get_running_processes(include_system=False):
     try:
         import psutil
     except Exception:
@@ -279,7 +279,7 @@ def _get_running_processes():
         for proc in psutil.process_iter(['name']):
             try:
                 name = (proc.info['name'] or '').lower()
-                if name and not any(s in name for s in SYSTEM_PROCESSES):
+                if name and (include_system or not any(s in name for s in SYSTEM_PROCESSES)):
                     running.append(name)
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
                 pass
@@ -726,7 +726,11 @@ def multimodal_fusion_analysis(tesseract_available=False, return_meta=False):
     signals = []
     breakdown = {}
 
-    running = _get_running_processes()
+    observed_processes = _get_running_processes(include_system=True)
+    running = [
+        name for name in observed_processes
+        if not any(system_name in name for system_name in SYSTEM_PROCESSES)
+    ]
     fg = _get_foreground_process()
     if fg:
         # 只分析“前台窗口所属进程”：后台娱乐应用（QQ/Steam++/抖音守护等）不再污染判定
@@ -887,6 +891,8 @@ def multimodal_fusion_analysis(tesseract_available=False, return_meta=False):
             'process': fg,               # 前台进程（unknown 诊断用）
             'title': title,              # 窗口标题（unknown 诊断用）
             'subject': subject,          # 学科细分（仅 study，可为 None）
+            'observed_processes': list(dict.fromkeys(observed_processes)),
         }
         return activity, meta
     return activity
+
