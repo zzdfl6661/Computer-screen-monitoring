@@ -98,7 +98,7 @@ def _local_fallback(activity_type):
 
 
 def send_to_server(activity_type, confidence=None, decision_source=None, reason=None,
-                   process=None, title=None, subject=None):
+                   process=None, title=None, subject=None, observed_processes=None):
     url = config_manager.get('server_url')
     access_token = config_manager.get('access_token')
 
@@ -123,6 +123,8 @@ def send_to_server(activity_type, confidence=None, decision_source=None, reason=
         payload["title"] = title
     if subject:
         payload["subject"] = subject
+    if observed_processes:
+        payload["observed_processes"] = observed_processes
 
     # 有限次数重试（401 时重新登录后最多再试 1 次），避免无限递归
     for attempt in range(2):
@@ -155,3 +157,4 @@ def send_to_server(activity_type, confidence=None, decision_source=None, reason=
 
     logger.error("重试后仍无法获取访问令牌，使用本地模式")
     return _local_fallback(activity_type)
+
