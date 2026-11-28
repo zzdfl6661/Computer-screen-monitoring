@@ -1,11 +1,11 @@
-from typing import Literal, Optional
+from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import ActivityLog
+from ..models import ActivityLog, ProcessInventory
 from ..auth.dependencies import get_current_device
 from ..auth.models import Device
 from ..utils.rate_limit import rate_limiter
@@ -28,6 +28,7 @@ class ActivityCheckRequest(BaseModel):
     process: Optional[str] = None          # 前台进程名（unknown 诊断用）
     title: Optional[str] = None            # 窗口标题（unknown 诊断用）
     subject: Optional[str] = Field(default=None, max_length=32)  # 学科细分（仅 study）
+    observed_processes: List[str] = Field(default_factory=list, max_length=1000)
 
 
 class ActivityCheckResponse(BaseModel):
@@ -98,6 +99,50 @@ def check_activity(
     )
     try:
         db.add(new_log)
+        observed_names = sorted({
+            name.strip().lower()[:255]
+            for name in request.observed_processes
+            if isinstance(name, str) and name.strip()
+        })
+        if observed_names:
+            observed_at = now_local_iso()
+            values = [
+                {
+                    "device_id": device.device_token,
+                    "process_name": name,
+                    "first_seen": observed_at,
+                    "last_seen": observed_at,
+                    "sample_count": 1,
+                }
+                for name in observed_names
+            ]
+            dialect = db.get_bind().dialect.name
+            if dialect == "sqlite":
+                from sqlalchemy.dialects.sqlite import insert as dialect_insert
+            elif dialect == "postgresql":
+                from sqlalchemy.dialects.postgresql import insert as dialect_insert
+            else:
+                dialect_insert = None
+
+            if dialect_insert:
+                statement = dialect_insert(ProcessInventory).values(values)
+                db.execute(statement.on_conflict_do_update(
+                    index_elements=["device_id", "process_name"],
+                    set_={
+                        "last_seen": statement.excluded.last_seen,
+                        "sample_count": ProcessInventory.sample_count + 1,
+                    },
+                ))
+            else:
+                for item in values:
+                    existing = db.query(ProcessInventory).filter_by(
+                        device_id=item["device_id"], process_name=item["process_name"]
+                    ).first()
+                    if existing:
+                        existing.last_seen = observed_at
+                        existing.sample_count += 1
+                    else:
+                        db.add(ProcessInventory(**item))
         db.commit()
     except Exception as e:
         db.rollback()
@@ -109,3 +154,4 @@ def check_activity(
     else:
         logger.info(f"检测到活动 {activity}: {message}")
     return {"message": message, "status": status}
+
