@@ -66,6 +66,7 @@ def main():
                 process=meta.get('process'),
                 title=meta.get('title'),
                 subject=meta.get('subject'),
+                observed_processes=meta.get('observed_processes'),
             )
             logger.info(f"响应: {response}")
 
@@ -91,3 +92,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
