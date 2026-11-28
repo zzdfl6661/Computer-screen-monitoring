@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, Text, Float, LargeBinary, Index
+from sqlalchemy import Column, Integer, String, DateTime, Text, Float, LargeBinary, Index, UniqueConstraint
 from .database import Base
 from datetime import datetime
 
@@ -25,6 +25,23 @@ class ActivityLog(Base):
     title = Column(String, nullable=True)              # 窗口标题（诊断 unknown 用）
     subject = Column(String(32), nullable=True)        # 学科细分（仅 study：math/programming/...）
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class ProcessInventory(Base):
+    """按设备汇总客户端观察到的进程名，不把后台进程当作当前活动。"""
+    __tablename__ = "process_inventory"
+
+    id = Column(Integer, primary_key=True, index=True)
+    device_id = Column(String(128), nullable=False, index=True)
+    process_name = Column(String(255), nullable=False)
+    first_seen = Column(String(32), nullable=False)
+    last_seen = Column(String(32), nullable=False)
+    sample_count = Column(Integer, nullable=False, default=1)
+
+    __table_args__ = (
+        UniqueConstraint("device_id", "process_name", name="uq_process_inventory_device_name"),
+        Index("ix_process_inventory_device_last_seen", "device_id", "last_seen"),
+    )
 
 
 class Feedback(Base):
@@ -136,3 +153,4 @@ class ClassificationOverride(Base):
     active = Column(Integer, nullable=False, default=1)     # 0=停用（家长撤回）
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
