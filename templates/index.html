@@ -3,20 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>活动监控仪表盘</title>
+    <title>学习节奏看板</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
     <style>
-        body {
-            background-color: #f8f9fa;
-        }
-        .stat-card {
-            transition: transform 0.2s;
-        }
-        .stat-card:hover {
-            transform: translateY(-5px);
-        }
+        :root { --ink:#183b38; --muted:#657a77; --line:#dfeae7; --paper:#f4f8f7; --teal:#087f70; --teal-soft:#e7f4f0; --amber:#a65b0a; --amber-soft:#fff3df; --blue:#315d91; --blue-soft:#edf3fb; }
+        body { background:var(--paper); color:var(--ink); font-family:"Segoe UI","Microsoft YaHei UI",sans-serif; }
+        .dashboard-shell { max-width:1500px; margin:0 auto; }
+        .dashboard-hero { background:linear-gradient(120deg,#e8f4f0 0%,#f8fbfa 68%,#fff5e7 100%); border:1px solid #dcebe6; border-radius:24px; padding:28px 32px; }
+        .hero-eyebrow { color:var(--teal); font-size:.78rem; font-weight:800; letter-spacing:.12em; }
+        .hero-title { color:var(--ink); font-size:clamp(1.65rem,3vw,2.35rem); font-weight:800; letter-spacing:-.035em; }
+        .hero-copy { color:#526d68; max-width:42rem; margin:0; }
+        .hero-controls { background:rgba(255,255,255,.78); border:1px solid rgba(207,226,219,.9); border-radius:16px; padding:12px 16px; }
+        .hero-controls .form-select { min-height:42px; border-color:#d5e3df; color:var(--ink); }
+        .stat-card { min-height:172px; border:1px solid var(--line); border-radius:18px; box-shadow:0 8px 24px rgba(33,72,65,.045); transition:transform .2s ease,box-shadow .2s ease; }
+        .stat-card:hover { transform:translateY(-3px); box-shadow:0 14px 30px rgba(33,72,65,.09); }
+        .metric-study { background:var(--teal-soft); color:#174e45; }
+        .metric-leisure { background:var(--amber-soft); color:#70420f; }
+        .metric-total { background:var(--blue-soft); color:#244c79; }
+        .metric-label { font-size:.95rem; font-weight:750; }
+        .metric-number { font-size:clamp(2.5rem,4vw,3.5rem); font-weight:800; letter-spacing:-.04em; line-height:1.1; }
+        .metric-note { color:inherit; opacity:.78; font-size:.88rem; }
+        .section-kicker { color:#718682; font-size:.76rem; font-weight:800; letter-spacing:.11em; }
+        .card { border:1px solid var(--line); border-radius:16px; box-shadow:0 7px 22px rgba(33,72,65,.045)!important; overflow:hidden; }
+        .card-header { background:#fff!important; border-bottom:1px solid #e8efed; color:var(--ink); padding:1rem 1.2rem; }
+        .card-header h5 { color:var(--ink); font-size:1rem; font-weight:750; }
+        .card-body { color:var(--ink); }
+        .form-label { color:#45615c; font-weight:650; }
+        .form-control,.form-select { border-color:#d6e2df; border-radius:10px; min-height:42px; }
+        .form-control:focus,.form-select:focus { border-color:#66aa9d; box-shadow:0 0 0 .22rem rgba(8,127,112,.15); }
+        .btn { min-height:42px; border-radius:10px; font-weight:650; }
+        .btn-primary { background:var(--teal); border-color:var(--teal); }
+        .btn-primary:hover { background:#06695e; border-color:#06695e; }
+        .btn-outline-primary { color:var(--teal); border-color:#85bdb3; }
+        .btn-outline-primary:hover { background:var(--teal); border-color:var(--teal); }
+        .btn:focus-visible,a:focus-visible { outline:3px solid #d97706; outline-offset:3px; box-shadow:none; }
         .chart-container {
             height: 350px;
             width: 100%;
@@ -25,64 +47,78 @@
         .screenshot-tile img { height: 175px; width: 100%; object-fit: cover; transition: transform .22s ease, filter .22s ease; }
         .screenshot-tile:hover img { transform: scale(1.045); filter: saturate(1.12); }
         .screenshot-tile:hover { box-shadow: 0 .7rem 1.5rem rgba(15,23,42,.18); }
-        .dashboard-action { min-width: 250px; padding: .7rem 1.15rem; font-size: 1.05rem; font-weight: 600; }
+        .dashboard-action { padding:.7rem 1.15rem; font-size:.96rem; font-weight:650; }
         .timeline-dialog { max-width: min(1600px, 94vw); }
+        .table { --bs-table-color:#294340; --bs-table-striped-color:#294340; }
+        .table thead th { background:#f2f7f5; color:#4d6964; font-size:.78rem; letter-spacing:.035em; white-space:nowrap; }
+        .table td { vertical-align:middle; }
+        #activity-log-card .table { min-width:1050px; }
+        .live-pill { background:#e5f4ed; color:#176447; font-size:.75rem; font-weight:700; }
         @keyframes screenshot-in { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
         .modal.fade .modal-dialog { transform: scale(.92); transition: transform .22s ease-out; }
         .modal.show .modal-dialog { transform: scale(1); }
+        @media (max-width:767.98px) { .dashboard-shell { padding-left:14px!important; padding-right:14px!important; } .dashboard-hero { border-radius:18px; padding:22px 20px; } .hero-controls { padding:12px; } .stat-card { min-height:140px; } .chart-container { height:290px; } }
+        @media (max-width:575.98px) { .hero-controls { width:100%; } .hero-controls>div { flex:1 1 100%; min-width:0; } .hero-controls select { width:100%!important; } #last-refresh { display:none; } }
+        @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
     </style>
 </head>
 <body>
-    <div class="container-fluid py-4">
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="d-flex justify-content-between align-items-center">
-                    <h1 class="display-5 fw-bold text-center flex-grow-1">📊 活动监控仪表盘</h1>
-                    {% if admin_enabled %}
-                    <a href="/logout" class="btn btn-outline-secondary btn-sm">退出登录</a>
-                    {% endif %}
+    <main class="container-fluid dashboard-shell py-4 py-lg-5 px-4">
+        <section class="dashboard-hero mb-4 mb-lg-5">
+            <div class="d-flex flex-column flex-lg-row justify-content-between gap-4 align-items-lg-end">
+                <div>
+                    <div class="hero-eyebrow mb-2">家庭学习陪伴</div>
+                    <h1 class="hero-title mb-2">学习节奏看板</h1>
+                    <p class="hero-copy">看见每天的专注与休息，陪孩子把下一步走得更轻松。</p>
                 </div>
-                <div class="text-center mt-2">
-                    <label class="form-label fw-semibold">统计范围：</label>
-                    <select id="period-select" class="form-select form-select-sm d-inline-block" style="width: 170px;" onchange="applyPeriod()">
+                <div class="d-flex flex-column flex-sm-row gap-3 align-items-sm-end">
+                    <div class="hero-controls d-flex flex-wrap gap-3 align-items-end">
+                        <div>
+                            <label class="form-label small mb-1" for="period-select">统计范围</label>
+                            <select id="period-select" class="form-select" style="width: 160px;" onchange="applyPeriod()">
                         <option value="1" selected>今天</option>
                         <option value="7">最近 7 天</option>
                         <option value="30">最近 30 天</option>
                         <option value="0">全部历史</option>
                     </select>
-                    <label class="form-label fw-semibold ms-3">设备：</label>
-                    <select id="device-select" class="form-select form-select-sm d-inline-block" style="width: 180px;" onchange="applyDevice()">
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1" for="device-select">查看设备</label>
+                            <select id="device-select" class="form-select" style="width: 180px;" onchange="applyDevice()">
                         <option value="">全部设备</option>
                     </select>
+                        </div>
+                    </div>
+                    {% if admin_enabled %}<a href="/logout" class="btn btn-outline-secondary">退出登录</a>{% endif %}
                 </div>
             </div>
-        </div>
+        </section>
 
         <div class="row g-3 mb-4">
             <div class="col-md-4">
-                <div class="card stat-card shadow-sm bg-success text-white">
-                    <div class="card-body text-center py-4">
-                        <h5 class="card-title mb-2">📚 学习</h5>
-                        <h2 class="display-4 fw-bold" id="study-count">0</h2>
-                        <div class="small opacity-75">约 <span id="study-minutes">0</span> 分钟 · <span id="study-samples">0</span> 次采样</div>
+                <div class="card stat-card metric-study">
+                    <div class="card-body d-flex flex-column justify-content-between py-4 px-4">
+                        <div class="metric-label">专注学习</div>
+                        <h2 class="metric-number my-2" id="study-count">0</h2>
+                        <div class="metric-note">约 <span id="study-minutes">0</span> 分钟 · <span id="study-samples">0</span> 次记录</div>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card stat-card shadow-sm bg-warning text-dark">
-                    <div class="card-body text-center py-4">
-                        <h5 class="card-title mb-2">🎮 娱乐</h5>
-                        <h2 class="display-4 fw-bold" id="entertainment-count">0</h2>
-                        <div class="small opacity-75">约 <span id="entertainment-minutes">0</span> 分钟 · <span id="entertainment-samples">0</span> 次采样</div>
+                <div class="card stat-card metric-leisure">
+                    <div class="card-body d-flex flex-column justify-content-between py-4 px-4">
+                        <div class="metric-label">休闲娱乐</div>
+                        <h2 class="metric-number my-2" id="entertainment-count">0</h2>
+                        <div class="metric-note">约 <span id="entertainment-minutes">0</span> 分钟 · <span id="entertainment-samples">0</span> 次记录</div>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card stat-card shadow-sm bg-primary text-white">
-                    <div class="card-body text-center py-4">
-                        <h5 class="card-title mb-2">📋 已识别活动</h5>
-                        <h2 class="display-4 fw-bold" id="total-count">0</h2>
-                        <div class="small opacity-75">已归类的学习+娱乐（不含空闲/未归类）</div>
+                <div class="card stat-card metric-total">
+                    <div class="card-body d-flex flex-column justify-content-between py-4 px-4">
+                        <div class="metric-label">屏幕活动记录</div>
+                        <h2 class="metric-number my-2" id="total-count">0</h2>
+                        <div class="metric-note">学习与休闲记录合计</div>
                     </div>
                 </div>
             </div>
@@ -90,7 +126,8 @@
 
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-light">
-                <h5 class="card-title mb-0">🔍 搜索与筛选</h5>
+                <div class="section-kicker mb-1">查找记录</div>
+                <h5 class="card-title mb-0">按时间和活动筛选</h5>
             </div>
             <div class="card-body">
                 <div class="row g-3">
@@ -118,7 +155,7 @@
                     </div>
                     <div class="col-12">
                         <button onclick="applyFilter()" class="btn btn-primary me-2">
-                            <i class="bi bi-search"></i> 搜索
+                            搜索记录
                         </button>
                         <button onclick="resetFilter()" class="btn btn-secondary">
                             重置
@@ -132,7 +169,7 @@
             <div class="col-md-6">
                 <div class="card shadow-sm h-100">
                     <div class="card-header bg-light">
-                        <h5 class="card-title mb-0">🍕 学习/娱乐分布</h5>
+                        <h5 class="card-title mb-0">学习与休闲分布</h5>
                     </div>
                     <div class="card-body">
                         <div id="pie-chart" class="chart-container"></div>
@@ -142,7 +179,7 @@
             <div class="col-md-6">
                 <div class="card shadow-sm h-100">
                     <div class="card-header bg-light d-flex justify-content-between align-items-center">
-                        <h5 class="card-title mb-0">📈 时间趋势</h5>
+                        <h5 class="card-title mb-0">每日节奏趋势</h5>
                         <select id="trend-hours" class="form-select form-select-sm" style="width: 150px;" onchange="loadTrendChart()">
                             <option value="24">最近24小时</option>
                             <option value="48">最近48小时</option>
@@ -158,17 +195,17 @@
 
         <div class="card shadow-sm mb-3" id="log-tools">
             <div class="card-body py-3 d-flex gap-3 align-items-center">
-                <span class="text-muted fw-semibold me-2">快捷查看：</span>
-                <button class="btn btn-primary dashboard-action" onclick="openScreenshotTimeline()">🖼️ 打开截图时间轴</button>
+                <span class="text-muted fw-semibold me-2">屏幕记录</span>
+                <button class="btn btn-primary dashboard-action" onclick="openScreenshotTimeline()">查看截图时间轴</button>
             </div>
         </div>
 
         <div class="card shadow-sm" id="activity-log-card">
             <div class="card-header bg-light d-flex justify-content-between align-items-center">
-                <h5 class="card-title mb-0">📝 活动日志 <span class="badge bg-secondary ms-2" id="live-tag" title="每 10 秒自动刷新">● 自动刷新</span></h5>
+                <h5 class="card-title mb-0">活动记录 <span class="badge rounded-pill live-pill ms-2" id="live-tag" title="每 10 秒自动刷新">自动更新</span></h5>
                 <div class="d-flex align-items-center">
                     <span class="text-muted small me-3">上次刷新：<span id="last-refresh">-</span></span>
-                    <button onclick="refreshData()" class="btn btn-sm btn-outline-primary">🔄 刷新</button>
+                    <button onclick="refreshData()" class="btn btn-sm btn-outline-primary">刷新数据</button>
                 </div>
             </div>
             <div class="card-body p-0">
@@ -179,8 +216,7 @@
                                 <th>ID</th>
                                 <th>时间戳</th>
                                 <th>活动</th>
-                                <th>学科</th>
-                                <th>消息</th>
+                                <th>提醒信息</th>
                                 <th>置信度</th>
                                 <th>判定依据</th>
                                 <th>原因</th>
@@ -196,7 +232,7 @@
                                     <td data-timestamp="{{ log.timestamp }}">{{ log.timestamp }}</td>
                                     <td>
                                         <span class="badge {% if log.activity == 'study' %}bg-success{% elif log.activity == 'entertainment' %}bg-warning text-dark{% elif log.activity == 'unknown' %}bg-danger{% else %}bg-info{% endif %}">
-                                            {{ log.activity }}
+                                            {% if log.activity == 'study' %}学习{% elif log.activity == 'entertainment' %}休闲{% elif log.activity == 'idle' %}空闲{% elif log.activity == 'unknown' %}待识别{% else %}{{ log.activity }}{% endif %}
                                         </span>
                                     </td>
                                     <td>{{ log.message }}</td>
@@ -219,7 +255,7 @@
         <div class="card shadow-sm mt-4" id="unknown-diagnostic-card">
             <div class="card-header bg-light d-flex justify-content-between align-items-center">
                 <button class="btn btn-link text-decoration-none text-dark p-0" type="button" data-bs-toggle="collapse" data-bs-target="#unknown-panel" aria-expanded="false" aria-controls="unknown-panel">
-                    <h5 class="card-title mb-0">🛠️ 未归类诊断 <span class="text-muted small ms-2">仅用于补规则，不参与学习/娱乐主统计</span></h5>
+                    <h5 class="card-title mb-0">识别规则补充 <span class="text-muted small ms-2">未归类样本，用于完善规则</span></h5>
                 </button>
                 <button class="btn btn-outline-secondary btn-sm" onclick="loadUnknownTop()">刷新</button>
             </div>
@@ -248,9 +284,9 @@
             </div>
             </div>
         </div>
-    </div>
+    </main>
 
-    <div class="modal fade" id="timeline-modal" tabindex="-1" aria-labelledby="timeline-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-scrollable timeline-dialog"><div class="modal-content"><div class="modal-header"><div><h4 class="modal-title" id="timeline-title">🖼️ 截图时间轴</h4><div class="text-muted small">默认保存 7 天，点击缩略图查看详情和标注。</div></div><div class="d-flex gap-2 align-items-center"><button class="btn btn-outline-primary" onclick="loadScreenshots()">🔄 刷新</button><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div></div><div class="modal-body"><div id="timeline-grid" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4"><div class="text-muted">正在加载截图…</div></div></div></div></div></div>
+    <div class="modal fade" id="timeline-modal" tabindex="-1" aria-labelledby="timeline-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-scrollable timeline-dialog"><div class="modal-content"><div class="modal-header"><div><h4 class="modal-title" id="timeline-title">截图时间轴</h4><div class="text-muted small">默认保存 7 天，点击缩略图查看详情和标注。</div></div><div class="d-flex gap-2 align-items-center"><button class="btn btn-outline-primary" onclick="loadScreenshots()">刷新截图</button><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div></div><div class="modal-body"><div id="timeline-grid" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4"><div class="text-muted">正在加载截图…</div></div></div></div></div></div>
     <div class="modal fade" id="screenshot-modal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">截图详情</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body text-center"><img id="screenshot-large" class="img-fluid rounded" style="max-height:70vh" alt="截图"><div id="screenshot-meta" class="small text-muted mt-3 text-start"></div><div class="mt-2"><button class="btn btn-sm btn-outline-success" onclick="labelScreenshot('study')">标为学习</button> <button class="btn btn-sm btn-outline-warning" onclick="labelScreenshot('entertainment')">标为娱乐</button></div></div></div></div></div>
 
     <script>
@@ -474,7 +510,7 @@
                                 borderWidth: 2
                             },
                             data: seriesData,
-                            color: ['#52c41a', '#faad14', '#1890ff', '#ff4d4f']
+                            color: ['#087f70', '#d97706', '#90a4ae', '#be5d58']
                         }
                     ]
                 };
@@ -518,14 +554,14 @@
                             type: 'line',
                             data: data.study_data,
                             smooth: true,
-                            itemStyle: { color: '#52c41a' },
+                            itemStyle: { color: '#087f70' },
                             areaStyle: {
                                 color: {
                                     type: 'linear',
                                     x: 0, y: 0, x2: 0, y2: 1,
                                     colorStops: [
-                                        { offset: 0, color: 'rgba(82, 196, 26, 0.5)' },
-                                        { offset: 1, color: 'rgba(82, 196, 26, 0.1)' }
+                                        { offset: 0, color: 'rgba(8, 127, 112, 0.34)' },
+                                        { offset: 1, color: 'rgba(8, 127, 112, 0.06)' }
                                     ]
                                 }
                             }
@@ -535,14 +571,14 @@
                             type: 'line',
                             data: data.entertainment_data,
                             smooth: true,
-                            itemStyle: { color: '#faad14' },
+                            itemStyle: { color: '#d97706' },
                             areaStyle: {
                                 color: {
                                     type: 'linear',
                                     x: 0, y: 0, x2: 0, y2: 1,
                                     colorStops: [
-                                        { offset: 0, color: 'rgba(250, 173, 20, 0.5)' },
-                                        { offset: 1, color: 'rgba(250, 173, 20, 0.1)' }
+                                        { offset: 0, color: 'rgba(217, 119, 6, 0.30)' },
+                                        { offset: 1, color: 'rgba(217, 119, 6, 0.06)' }
                                     ]
                                 }
                             }
@@ -598,6 +634,10 @@
             if (end && !end.value) end.value = today;
         }
 
+        function activityLabel(activity) {
+            return ({ study: '学习', entertainment: '休闲', idle: '空闲', unknown: '待识别' })[activity] || activity || '未知';
+        }
+
         function renderLogTable(logs) {
             const tbody = document.getElementById('log-table-body');
             tbody.innerHTML = '';
@@ -619,7 +659,7 @@
                     <td>${formatTimestamp(log.timestamp)}</td>
                     <td>
                         <span class="badge ${log.activity === 'study' ? 'bg-success' : log.activity === 'entertainment' ? 'bg-warning text-dark' : log.activity === 'unknown' ? 'bg-danger' : 'bg-info'}">
-                            ${log.activity}
+                            ${activityLabel(log.activity)}
                         </span>
                     </td>
                     <td>${log.message}</td>
@@ -730,7 +770,7 @@
             tr.innerHTML = `
                 <td>${log.id}</td>
                 <td>${formatTimestamp(log.timestamp)}</td>
-                <td><span class="badge ${log.activity === 'study' ? 'bg-success' : log.activity === 'entertainment' ? 'bg-warning text-dark' : log.activity === 'unknown' ? 'bg-danger' : 'bg-info'}">${log.activity}</span></td>
+                <td><span class="badge ${log.activity === 'study' ? 'bg-success' : log.activity === 'entertainment' ? 'bg-warning text-dark' : log.activity === 'unknown' ? 'bg-danger' : 'bg-info'}">${activityLabel(log.activity)}</span></td>
                 <td>${log.message}</td>
                 <td>${conf}</td>
                 <td>${log.decision_source || 'N/A'}</td>
@@ -771,3 +811,4 @@
     </script>
 </body>
 </html>
+
